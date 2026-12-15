@@ -444,33 +444,43 @@ async function gfetch(path,opt={}){
   if(r.status===429)throw Object.assign(new Error('Free photo limit reached for now. Try again later.'),{code:'rate'});
   if(r.status===404)throw Object.assign(new Error('Model not found'),{code:'model'});
   if(r.status===400||r.status===401||r.status===403)throw Object.assign(new Error('Google didn’t accept this key'+(msg?': '+msg:'.')),{code:'key'});
+  if(r.status>=500)throw Object.assign(new Error('Google’s servers are busy right now. Try again in a minute.'),{code:'busy'});
   throw new Error('Photo scan failed ('+r.status+(msg?': '+msg:'')+').');
 }
 async function pickModel(){
   let j;
-  try{j=await gfetch('models?pageSize=1000')}catch(e){if(e.code==='key'||e.code==='rate')throw e;S.ai.model='models/gemini-flash-latest';save();return}
+  try{j=await gfetch('models?pageSize=1000')}catch(e){if(e.code==='key'||e.code==='rate')throw e;S.ai.model='models/gemini-flash-latest';S.ai.alts=['models/gemini-flash-lite-latest'];save();return}
   const ver=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?+m[1]:0};
   const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/.test(m.name)&&!/(image|tts|live|audio|embed|8b)/.test(m.name));
   const stable=ms.filter(m=>!/(preview|exp|lite)/.test(m.name));
   const best=(stable.length?stable:ms).sort((a,b)=>ver(b.name)-ver(a.name)||a.name.length-b.name.length)[0];
-  S.ai.model=best?best.name:'models/gemini-flash-latest';save();
+  S.ai.model=best?best.name:'models/gemini-flash-latest';
+  const rest=ms.filter(m=>m.name!==S.ai.model&&!/exp/.test(m.name)).sort((a,b)=>(/lite/.test(a.name)-/lite/.test(b.name))||(/preview/.test(a.name)-/preview/.test(b.name))||ver(b.name)-ver(a.name)).map(m=>m.name);
+  S.ai.alts=rest.slice(0,4);save();
+}
+async function gen(body){
+  if(!S.ai.model)await pickModel();
+  const list=[S.ai.model,S.ai.model,...(S.ai.alts||[])];
+  let last;
+  for(let i=0;i<list.length;i++){
+    try{return await gfetch(list[i]+':generateContent',{method:'POST',body})}
+    catch(e){last=e;if(e.code!=='busy'&&e.code!=='model')throw e;if(i===0)await new Promise(r=>setTimeout(r,1500))}
+  }
+  throw last;
 }
 async function testKey(){
   const st=$('#aistat');st.textContent='Testing…';
   if(!navigator.onLine){st.textContent='No internet. Connect and test again.';return}
   try{
     S.ai.model='';S.ai.mode='';await pickModel();
-    await gfetch(S.ai.model+':generateContent',{method:'POST',body:JSON.stringify({contents:[{parts:[{text:'Reply with the word ok.'}]}]})});
-    st.textContent='Key works. Photo scan is on ('+S.ai.model.replace('models/','')+').';
-  }catch(e){st.textContent=e.message}
+    await gen(JSON.stringify({contents:[{parts:[{text:'Reply with the word ok.'}]}]}));
+    st.textContent='Key works. Photo scan is on.';
+  }catch(e){st.textContent=e.code==='busy'?'Your key works, but Google’s servers are busy right now. Photo scan will work once they calm down.':e.message}
 }
 async function aiScan(b64,P){
-  if(!S.ai.model)await pickModel();
   const prompt=`You are a nutrition assistant for a Filipino user in the Philippines. Identify every food and drink in this photo, thinking first of Filipino dishes and Filipino home or carinderia cooking, including oil and sauce. White rice is common: estimate its cooked grams carefully. ${P?(P.shape==='rect'?`The plate is rectangular, about ${P.cm} by ${P.w} cm; use it for scale.`:`The plate is round, about ${P.cm} cm across; use it for scale.`):''} Estimate the grams on the plate and the kcal for each item. If an item is one of these known foods, put its exact name in "match", else "": ${FOODS.map(f=>f.n).join('; ')}. Reply JSON only: {"items":[{"name":"food name","match":"","grams":0,"kcal":0,"kind":"rice|meat|fish|veg|egg|noodle|fried|bread|sweet|fruit|soup|drink|other"}]}. No food: {"items":[]}.`;
   const body=JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}});
-  let j;
-  try{j=await gfetch(S.ai.model+':generateContent',{method:'POST',body})}
-  catch(e){if(e.code!=='model')throw e;S.ai.model='';await pickModel();if(S.ai.model==='models/gemini-flash-latest'&&e.code==='model')throw new Error('No photo model available for this key.');j=await gfetch(S.ai.model+':generateContent',{method:'POST',body})}
+  const j=await gen(body);
   const t=(((j.candidates||[])[0]||{}).content||{}).parts||[];
   const txt=t.map(p=>p.text||'').join('').replace(/^```(json)?|```$/g,'').trim();
   try{return JSON.parse(txt)}catch(e){throw new Error('Couldn’t read the photo. Add the foods by hand.')}
