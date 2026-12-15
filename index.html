@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plateful</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#ffc93c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:Fredoka;font-weight:600;font-display:swap;src:url(fonts/fredoka-600.woff2) format('woff2')}
+@font-face{font-family:Fredoka;font-weight:700;font-display:swap;src:url(fonts/fredoka-700.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:500;font-display:swap;src:url(fonts/nunito-500.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(fonts/nunito-700.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(fonts/nunito-800.woff2) format('woff2')}
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf0,#1a130c);--card:light-dark(#ffffff,#2a2017);--ink:light-dark(#2a1a0e,#fbeed8);--mute:light-dark(#7a6552,#bba68c);
+--mangoD:light-dark(#ffc93c,#e0a91f);--onm:#2a1a0e;--sili:#c9351e;--line:light-dark(#f0e3cc,#3d2f22);--soft:light-dark(#fff3d6,#33271b)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--sili);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 120px max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--mangoD);color:var(--onm);padding:calc(10px + env(safe-area-inset-top,0px)) 0 20px}
+header .wrap{padding-bottom:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{font-size:24px;display:flex;align-items:center;gap:10px}
+.inst{white-space:nowrap;min-height:36px;padding:0 14px;border-radius:999px;background:#2a1a0e;color:#ffc93c;font:800 14px Nunito,sans-serif}
+.day{display:flex;align-items:center;gap:2px}
+.day button{width:44px;height:44px;border-radius:50%;font-size:22px;font-weight:800}
+.day button:disabled{opacity:.3}
+.day span{font-weight:800;min-width:88px;text-align:center}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;margin-top:8px}
+.ring{width:clamp(140px,38vw,180px);aspect-ratio:1;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring b{font:700 clamp(32px,9vw,46px)/1 Fredoka,sans-serif}
+.ring small{font-weight:800;font-size:14px}
+.stats{display:grid;gap:8px}
+.stat{display:flex;justify-content:space-between;gap:8px;font-weight:800;border-bottom:2px solid #2a1a0e22;padding-bottom:6px}
+.stat span{font-weight:700;opacity:.8}
+.over{color:#a3120a}
+.addbig{width:100%;margin-top:18px}
+.slots{display:grid;gap:12px;margin-top:14px}
+.slot{background:var(--card);border-radius:20px;padding:14px 16px;border:2px solid var(--line)}
+.slot h3{font-size:19px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.slot h3 em{font:800 15px Nunito,sans-serif;font-style:normal;color:var(--mute)}
+.item{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}
+.item:first-of-type{border-top:0}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.item .n{flex:1;font-weight:700}
+.item .n small,.list small{display:block;color:var(--mute);font-size:13px;font-weight:700}
+.item .k{font-weight:800}
+.x{width:36px;height:36px;border-radius:50%;color:var(--mute);font-size:18px;flex:none}
+.x:hover{background:var(--soft)}
+.add{margin-top:4px;font-weight:800;color:var(--sili);padding:8px 0;min-height:44px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end}
+nav button{min-height:62px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;font-weight:800;color:var(--mute)}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{color:var(--ink)}
+nav .snap{transform:translateY(-14px)}
+nav .snap i{width:64px;height:64px;border-radius:50%;background:var(--sili);color:#fff;display:grid;place-items:center;box-shadow:0 6px 0 #8f2412}
+nav .snap i svg{width:30px;height:30px}
+.view{display:none}.view.on{display:block}
+.btn{min-height:48px;padding:0 20px;border-radius:16px;background:var(--sili);color:#fff;font-weight:800;box-shadow:0 4px 0 #8f2412}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8f2412}
+.btn.alt{background:var(--soft);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.nowrap{flex-wrap:nowrap;align-items:end}
+.row.nowrap>*{flex:1}
+.sec{margin-top:24px}
+.sec>h2{font-size:26px;margin-bottom:12px}
+.card{background:var(--card);border-radius:20px;padding:16px;border:2px solid var(--line)}
+.card.grid{display:grid;gap:12px}
+input[type=text],input[type=search],input[type=number],input[type=password],select{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;width:100%}
+label.f{display:grid;gap:4px;font-weight:800;font-size:14px}
+.drop{display:grid;place-items:center;gap:10px;text-align:center;border:3px dashed var(--line);border-radius:24px;padding:28px 16px;background:var(--card);min-height:240px;cursor:pointer}
+.drop svg{width:56px;height:56px;color:var(--sili)}
+.photo{width:100%;max-height:320px;object-fit:cover;border-radius:20px;display:block}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) 80px 52px 36px;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.ed input{min-height:44px;padding:0 10px}
+.ed .k{text-align:right;font-weight:800}
+.tot{display:flex;justify-content:space-between;font:700 22px Fredoka,sans-serif;padding:12px 0;border-top:2px solid var(--line);margin-top:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chips.wrap{flex-wrap:wrap;overflow:visible;padding:0}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:800}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.viz{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:end}
+.viz svg{width:100%;height:auto;display:block}
+.cap{text-align:center;font-weight:800;font-size:14px;color:var(--mute)}
+.meal{margin-top:12px;display:grid;gap:10px}
+.meal h3{display:flex;justify-content:space-between;font-size:20px}
+.meal h3 em{font:800 16px Nunito,sans-serif;font-style:normal}
+.list .r{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px dashed var(--line);font-weight:700}
+.list .r span:last-child{font-weight:800;white-space:nowrap}
+.res{display:grid;gap:2px;max-height:min(56dvh,460px);overflow-y:auto;overflow-x:hidden;margin:0 -8px;scrollbar-width:thin}
+.res button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;padding:12px;border-radius:12px;min-height:48px;font-weight:700}
+.res button:hover,.res button:focus-visible{background:var(--soft)}
+.res small{color:var(--mute);white-space:nowrap}
+.lbl{margin:4px 12px;font-size:13px;font-weight:800;color:var(--mute)}
+.tag{font-style:normal;font-size:12px;font-weight:800;color:var(--sili)}
+.big{font:700 40px/1 Fredoka,sans-serif}
+.pick{display:grid;gap:16px}
+.pick h3{font-size:24px}
+.kc{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:-8px}
+.kc b{color:var(--mute)}
+.qty{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px}
+.qty .btn{padding:0;font-size:24px}
+.qty input{text-align:center;font:700 24px Fredoka,sans-serif}
+.plates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.pl{display:grid;gap:8px;justify-items:center;align-content:start;text-align:center}
+.pl svg{width:100%;max-width:220px}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:160px;margin-top:8px;position:relative}
+.bars div{display:grid;align-content:end;justify-items:center;gap:4px;height:100%;font-size:13px;font-weight:800;color:var(--mute)}
+.bars i{width:100%;border-radius:8px 8px 4px 4px;background:var(--mangoD);display:block}
+.bars i.o{background:var(--sili)}
+.goal{position:absolute;left:0;right:0;border-top:2px dashed var(--sili)}
+#wchart{width:100%;height:150px;display:block}
+.bcv{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.bcv video{width:100%;height:100%;object-fit:cover;display:block}
+.aim{position:absolute;left:12%;right:12%;top:35%;bottom:35%;border:3px solid #ffc93c;border-radius:12px;box-shadow:0 0 0 999px #0006}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:800;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.on{opacity:1;pointer-events:auto}
+.toast button{color:#ffc93c;font-weight:800;margin-left:10px;min-height:32px}
+dialog{border:0;border-radius:24px 24px 0 0;padding:0 0 env(safe-area-inset-bottom,0px);margin:auto auto 0;width:100%;max-width:560px;max-height:90dvh;background:var(--bg);color:var(--ink);overflow-y:auto;overflow-x:hidden}
+@media(min-width:640px){dialog{margin:auto;border-radius:24px;width:calc(100vw - 48px)}}
+dialog::backdrop{background:#0008}
+dialog .dh{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:12px 12px 12px 20px;border-bottom:2px solid var(--line);z-index:1}
+dialog .dh h3{font-size:20px}
+dialog .db{padding:16px 20px 20px;display:grid;gap:16px}
+.spin{width:22px;height:22px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes s{to{transform:rotate(360deg)}}
+.warn{background:#ffe3dd;color:#7a1408;border-radius:14px;padding:10px 14px;font-weight:800}
+.note{font-size:13px;color:var(--mute);margin:0;font-weight:700}
+.note a{color:inherit}
+.hide{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:420px){.viz{grid-template-columns:minmax(0,1fr)}.viz>div:last-child svg{max-width:180px;margin:0 auto}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top">
+<h1>Plateful <button class="inst hide" id="installb">Install</button></h1>
+<div class="day"><button id="prev" aria-label="Previous day">‹</button><span id="dlabel">Today</span><button id="next" aria-label="Next day">›</button></div>
+</div>
+<div class="hero">
+<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#2a1a0e22" stroke-width="11"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="#2a1a0e" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 264"/></svg><div class="c"><b id="left">1600</b><small id="leftl">kcal left</small></div></div>
+<div class="stats">
+<div class="stat"><span>Eaten</span><b id="eaten">0</b></div>
+<div class="stat"><span>Limit</span><b id="goalv">1600</b></div>
+<div class="stat"><span>Rice</span><b id="ricev">0 cup</b></div>
+</div>
+</div>
+</div>
+</header>
+
+<main class="wrap">
+<section id="v-today" class="view on">
+<button class="btn addbig" id="addfab">+ Add food</button>
+<div class="slots" id="slots"></div>
+</section>
+
+<section id="v-snap" class="view">
+<div class="sec">
+<h2>Snap your plate</h2>
+<div id="snapsetup" class="card grid">
+<b>Photo scan needs internet and a free Google Gemini key.</b>
+<p class="note">Everything else works offline. You only set this up once.</p>
+<button class="btn" id="snapgo">Set up photo scan</button>
+</div>
+<div id="snapmain">
+<label class="drop" id="drop" for="cam">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
+<b>Take or choose a photo</b>
+</label>
+<input id="cam" type="file" accept="image/*" capture="environment" class="hide">
+<div id="snapres" class="hide" style="display:grid;gap:14px">
+<div id="snapimgw"></div>
+<div class="row nowrap"><label class="f">Plate in photo<select id="snapplate"></select></label><label class="f">Meal<select id="snapslot"></select></label></div>
+<div id="snapbusy" class="card hide"><span class="spin"></span> <b>Checking your food…</b></div>
+<div id="snaperr" class="warn hide"></div>
+<div id="snapitems" class="card hide"></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="v-plan" class="view">
+<div class="sec">
+<div class="row" style="justify-content:space-between"><h2 style="margin:0">Day plan</h2><button class="btn" id="mkplan">New plan</button></div>
+<p class="note" id="planbud" style="margin-top:8px"></p>
+<div class="chips wrap" id="planex" style="margin-top:14px"><button class="chip" data-x="p">No pork</button><button class="chip" data-x="b">No beef</button><button class="chip" data-x="c">No chicken</button><button class="chip" data-x="f">No seafood</button><button class="chip" data-x="lr">Less rice</button></div>
+<div id="planout"></div>
+</div>
+</section>
+
+<section id="v-plate" class="view">
+<div class="sec">
+<h2>How much to serve</h2>
+<div class="chips" id="platechips"></div>
+<p class="note" id="pvex" style="margin-top:8px">Example: 1 cup rice, chicken adobo, pinakbet.</p>
+<div class="card" style="margin-top:10px">
+<div class="viz"><div><svg id="pv"></svg><div class="cap" id="pvcap"></div></div><div><svg id="cv" viewBox="0 0 120 150"></svg><div class="cap" id="cvcap"></div></div></div>
+<div class="list" id="pvlist" style="margin-top:12px"></div>
+<div class="tot"><span>Total</span><span id="pvtot">0 kcal</span></div>
+<div class="row"><button class="btn alt" id="pvadd">+ Food</button><button class="btn alt" id="pvfit">Fit to budget</button><button class="btn alt" id="pvclr">Clear</button><button class="btn" id="pvlog">Log it</button></div>
+</div>
+</div>
+</section>
+
+<section id="v-me" class="view">
+<div class="sec">
+<h2>Daily limit</h2>
+<div class="card row"><input type="number" id="goal" inputmode="numeric" min="800" max="5000" step="50" style="max-width:160px" aria-label="Daily calorie limit"><b>kcal / day</b></div>
+</div>
+<div class="sec">
+<h2>My plates</h2>
+<div class="plates" id="plates"></div>
+<label class="f sec">Rice cup<select id="cupml"><option value="160">My cup (160 ml)</option><option value="180">Rice cooker cup (180 ml)</option><option value="240">Measuring cup (240 ml)</option></select></label>
+</div>
+<div class="sec">
+<h2>Last 7 days</h2>
+<div class="card"><div class="bars" id="bars"></div></div>
+</div>
+<div class="sec">
+<h2>Weight</h2>
+<div class="card"><svg id="wchart"></svg>
+<div class="row nowrap" style="margin-top:10px"><label class="f">Today’s weight (kg)<input type="number" id="wkg" inputmode="decimal" step="0.1"></label><button class="btn" id="wsave" style="flex:0 0 auto">Save</button></div>
+<p class="note" id="wnote" style="margin-top:8px"></p></div>
+</div>
+<div class="sec">
+<h2>Photo scan</h2>
+<div class="card grid">
+<p class="note" id="aistat"></p>
+<p class="note">1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with Google. 2. Tap Create API key and copy it. 3. Paste it here. It stays on this phone only.</p>
+<label class="f">Gemini key<input type="password" id="aikey" autocomplete="off" placeholder="Paste key"></label>
+<div class="row nowrap"><button class="btn" id="aisave">Save key</button><button class="btn alt" id="aioff">Remove</button></div>
+</div>
+</div>
+<div class="sec">
+<h2>Backup</h2>
+<div class="card grid">
+<p class="note">Your data lives only on this phone. Save a backup now and then.</p>
+<div class="row nowrap"><button class="btn" id="bkup">Save backup</button><button class="btn alt" id="rest">Restore</button></div>
+<input type="file" id="restf" accept="application/json,.json" class="hide">
+</div>
+</div>
+<p class="note sec">Calories are estimates. Barcode data from Open Food Facts contributors (ODbL).</p>
+</section>
+</main>
+
+<nav><div class="in">
+<button data-v="today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Today</button>
+<button data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/></svg>Plan</button>
+<button data-v="snap" class="snap" aria-label="Snap"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg></i></button>
+<button data-v="plate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>Plate</button>
+<button data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Me</button>
+</div></nav>
+
+<dialog id="dlg"><div class="dh"><h3 id="dlgt">Add food</h3><button class="x" id="dlgx" aria-label="Close">✕</button></div><div class="db" id="dlgb"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="foods.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
