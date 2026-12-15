@@ -31,6 +31,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Phone storage is full')}}
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j)S=Object.assign(S,j)}catch(e){}if(!okPlates(S.plates))S.plates=PLATES();S.ai=S.ai||{key:'',model:''};S.scanned=S.scanned||{};S.units=S.units||{};S.planEx=S.planEx||[]}
+function applyTheme(){const t=S.theme||'system',r=document.documentElement;if(t==='system')delete r.dataset.theme;else r.dataset.theme=t;const dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=dark?'#000000':'#f2f2f7'})}
 function okPlates(a){return Array.isArray(a)&&a.length===2&&a.every(p=>p&&(p.shape==='round'||p.shape==='rect')&&p.cm>0&&(p.shape==='round'||p.w>0))}
 let asked=false;
 function persist(){save();if(!asked&&navigator.storage&&navigator.storage.persist){asked=true;navigator.storage.persist().catch(()=>{})}}
@@ -46,7 +47,7 @@ function render(){
   $('#goalv').textContent=g;
   $('#ricev').textContent=fmtCup(riceCups(entries().filter(isRice).reduce((a,x)=>a+(+x.g||0),0)));
   $('#arc').setAttribute('stroke-dasharray',(Math.min(1,e/g)*264)+' 264');
-  $('#arc').setAttribute('stroke',l<0?'#a3120a':'#2a1a0e');
+  $('#arc').style.stroke=l<0?'var(--red)':'var(--acc)';
   $('#slots').innerHTML=SLOTS.map(s=>{
     const it=entries().map((x,i)=>({...x,i})).filter(x=>x.s===s);
     const k=it.reduce((a,x)=>a+r0(x.kcal),0);
@@ -88,7 +89,8 @@ function recents(){
 function search(q){
   const w=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if(!w.length)return recents();
-  return allFoods().map(f=>{const h=(f.n+' '+f.al+' '+(f.code||'')).toLowerCase();if(!w.every(x=>h.includes(x)))return null;return [f.n.toLowerCase().startsWith(w[0])?0:1,f]}).filter(Boolean).sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n)).slice(0,40).map(x=>x[1]);
+  const common=new Set(recents().map(f=>f.n));
+  return allFoods().map(f=>{const h=(f.n+' '+f.al+' '+(f.code||'')).toLowerCase();if(!w.every(x=>h.includes(x)))return null;const nm=f.n.toLowerCase(),ws=new RegExp('(^|[^a-z])'+w[0].replace(/[^a-z0-9]/g,''));const r=(nm.startsWith(w[0])?1:ws.test(nm)?2:3)-(common.has(f.n)&&ws.test(h)?2:0);return [r,f]}).filter(Boolean).sort((a,b)=>a[0]-b[0]||a[1].n.length-b[1].n.length).slice(0,40).map(x=>x[1]);
 }
 
 function openAdd(onPick,title){
@@ -343,7 +345,7 @@ function renderPlate(){
   $('#pv').setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);
   $('#pv').innerHTML=plateArt(P,G)+
   blobs.map((b,i)=>{const k=kindOf(b.t),[f,s]=KIND[k],x=G.cx+b.x,y=G.cy+b.y;return `<g><path d="${blobPath(x,y+3,b.rx,b.ry,i+1)}" fill="#00000026"/><path d="${blobPath(x,y,b.rx,b.ry,i+1)}" fill="${f}" stroke="${s}" stroke-width="2.5"/>${texture(k,x,y,b.rx,b.ry,i+1)}<path d="${blobPath(x-b.rx*0.25,y-b.ry*0.3,b.rx*0.35,b.ry*0.35,i+5)}" fill="#ffffff40"/></g>`}).join('')+
-  blobs.map(b=>{const x=G.cx+b.x,y=G.cy+b.y,t=esc(b.n.replace(/\s*\(.*\)/,'')).slice(0,18),w=inch(b.rx*2/G.s),h=inch(b.ry*2/G.s),sz=Math.abs(w-h)>0.4?`${w}×${h} in`:`${w} in wide`;return `<g font-family="Nunito,sans-serif" font-weight="800" text-anchor="middle"><text x="${x}" y="${y-2}" font-size="12" fill="#2a1a0e" stroke="#fff" stroke-width="3.5" paint-order="stroke">${t}</text><text x="${x}" y="${y+12}" font-size="11" fill="#2a1a0e" stroke="#fff" stroke-width="3" paint-order="stroke">≈${sz}</text></g>`}).join('');
+  blobs.map(b=>{const x=G.cx+b.x,y=G.cy+b.y,t=esc(b.n.replace(/\s*\(.*\)/,'')).slice(0,18),w=inch(b.rx*2/G.s),h=inch(b.ry*2/G.s),sz=Math.abs(w-h)>0.4?`${w}×${h} in`:`${w} in wide`;return `<g font-family="-apple-system,system-ui,sans-serif" font-weight="700" text-anchor="middle"><text x="${x}" y="${y-2}" font-size="12" fill="#2a1a0e" stroke="#fff" stroke-width="3.5" paint-order="stroke">${t}</text><text x="${x}" y="${y+12}" font-size="11" fill="#2a1a0e" stroke="#fff" stroke-width="3" paint-order="stroke">≈${sz}</text></g>`}).join('');
   $('#pvcap').textContent=plate.length?`${Math.round(Math.min(cover,9)*100)}% of plate${cover>1?' · too much for this plate':''}`:'Add food to see your portion';
   drawCup(plate.filter(isRice).reduce((a,x)=>a+(+x.g||0),0));
   $('#pvlist').innerHTML=plate.map((x,i)=>`<div class="r"><span><span class="dot" style="display:inline-block;vertical-align:middle;margin-right:6px;background:${KIND[kindOf(x.t)][0]};border:2px solid ${KIND[kindOf(x.t)][1]}"></span>${esc(x.n)} · ${r0(x.g)} g${KIND[kindOf(x.t)][2]===0?' (bowl/glass)':''}</span><span>${r0(x.kcal)} <button class="x" data-pdel="${i}" aria-label="Remove">✕</button></span></div>`).join('')||'<p class="note">Tap + Food, pick a plan meal, or snap a photo.</p>';
@@ -363,7 +365,7 @@ function drawCup(g){
   const n=Math.round(full*30);
   for(let i=0;i<n;i++){const yy=ly+lry+3+((i*37)%Math.max(1,(bot-ly-lry-4))),rr=rad(bot-yy)-6,xx=cx-rr+((i*53)%Math.max(1,2*rr));grains+=`<ellipse cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" rx="3" ry="1.4" fill="#d9c9a4" transform="rotate(${(i*47)%180} ${xx.toFixed(1)} ${yy.toFixed(1)})"/>`}
   if(full>0)for(let i=0;i<12;i++){const a=i*2.4,d=Math.sqrt((i+.5)/12)*0.8,xx=cx+Math.cos(a)*d*lr,yy=ly+Math.sin(a)*d*lry;grains+=`<ellipse cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" rx="2.6" ry="1" fill="#d9c9a4"/>`}
-  const ticks=[.25,.5,.75].map(f=>{const hy=lvlFor(f),y=bot-hy,r=rad(hy);return `<line x1="${cx+r-10}" y1="${y}" x2="${cx+r-2}" y2="${y}" stroke="#8fa39a" stroke-width="2"/><text x="${cx+r-13}" y="${y+4}" font-size="10" font-weight="800" text-anchor="end" fill="#8fa39a" font-family="Nunito,sans-serif">${f===.5?'½':f===.25?'¼':'¾'}</text>`}).join('');
+  const ticks=[.25,.5,.75].map(f=>{const hy=lvlFor(f),y=bot-hy,r=rad(hy);return `<line x1="${cx+r-10}" y1="${y}" x2="${cx+r-2}" y2="${y}" stroke="#8fa39a" stroke-width="2"/><text x="${cx+r-13}" y="${y+4}" font-size="10" font-weight="700" text-anchor="end" fill="#8fa39a" font-family="-apple-system,system-ui,sans-serif">${f===.5?'½':f===.25?'¼':'¾'}</text>`}).join('');
   const body=`M${cx-Rt} ${top} L${cx-Rb} ${bot} A${Rb} ${ebr} 0 0 0 ${cx+Rb} ${bot} L${cx+Rt} ${top}`;
   $('#cv').innerHTML=`<ellipse cx="${cx}" cy="${bot+6}" rx="${Rb+6}" ry="5" fill="#00000026"/>
   <path d="M${cx-Rt} ${top} A${Rt} ${ery} 0 0 1 ${cx+Rt} ${top}" fill="none" stroke="#9fb0a8" stroke-width="2" opacity=".7"/>
@@ -372,7 +374,7 @@ function drawCup(g){
   <path d="M${cx-Rt} ${top} A${Rt} ${ery} 0 0 0 ${cx+Rt} ${top}" fill="none" stroke="#9fb0a8" stroke-width="3.5"/>
   <path d="M${cx-Rt+9} ${top+12} L${cx-Rb+7} ${bot-8}" stroke="#ffffff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>
   ${ticks}
-  ${extra>0?`<g><circle cx="100" cy="20" r="17" fill="#c9351e"/><text x="100" y="25" font-size="13" font-weight="800" text-anchor="middle" fill="#fff" font-family="Nunito,sans-serif">+${fmtCup(extra).replace(' cup','')}</text></g>`:''}`;
+  ${extra>0?`<g><circle cx="100" cy="20" r="17" style="fill:var(--acc)"/><text x="100" y="25" font-size="13" font-weight="700" text-anchor="middle" fill="#fff" font-family="-apple-system,system-ui,sans-serif">+${fmtCup(extra).replace(' cup','')}</text></g>`:''}`;
   $('#cvcap').textContent=g>0?`${fmtCup(c)} pressed · ${r0(g)} g · ${r0(g*RICE_KCAL)} kcal`:`No rice · ${S.cup} ml cup`;
 }
 
@@ -467,6 +469,7 @@ function snapList(){return snapItems.map(x=>{const f=findFood(x.n);return {n:x.n
 function resetSnap(){snapItems=[];$('#drop').classList.remove('hide');$('#snapres').classList.add('hide');$('#snaperr').classList.add('hide')}
 
 function renderMe(){
+  document.querySelectorAll('#theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===(S.theme||'system')));
   $('#goal').value=S.goal;$('#cupml').value=String(S.cup);
   $('#plates').innerHTML=S.plates.map((p,i)=>{const G=geom(p);return `<div class="pl"><svg viewBox="0 0 ${G.W} ${G.H}" aria-hidden="true">${plateArt(p,G)}</svg><input type="text" value="${esc(p.name)}" data-pname="${i}" aria-label="Plate name">${p.shape==='rect'?`<div class="row nowrap"><label class="f">Length (in)<input type="number" inputmode="decimal" step="0.1" value="${inch(p.cm)}" data-pin="${i}:cm"></label><label class="f">Width (in)<input type="number" inputmode="decimal" step="0.1" value="${inch(p.w)}" data-pin="${i}:w"></label></div>`:`<label class="f">Across (in)<input type="number" inputmode="decimal" step="0.1" value="${inch(p.cm)}" data-pin="${i}:cm"></label>`}</div>`}).join('');
   const days=[...Array(7)].map((_,i)=>addDays(ymd(new Date()),i-6));
@@ -480,10 +483,10 @@ function renderMe(){
 function drawWeights(){
   const svg=$('#wchart'),W=svg.clientWidth||320,H=150,w=S.weights.slice(-30);
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  if(!w.length){svg.innerHTML=`<text x="${W/2}" y="80" text-anchor="middle" font-weight="800" fill="currentColor" opacity=".55" font-family="Nunito,sans-serif">Add your weight to start the line</text>`;$('#wnote').textContent='';return}
+  if(!w.length){svg.innerHTML=`<text x="${W/2}" y="80" text-anchor="middle" font-weight="700" fill="currentColor" opacity=".55" font-family="-apple-system,system-ui,sans-serif">Add your weight to start the line</text>`;$('#wnote').textContent='';return}
   const ks=w.map(x=>x.kg),lo=Math.min(...ks)-1,hi=Math.max(...ks)+1;
   const X=i=>w.length===1?W/2:20+i*(W-40)/(w.length-1),Y=k=>14+(hi-k)/(hi-lo)*(H-34);
-  svg.innerHTML=`<polyline points="${w.map((x,i)=>X(i)+','+Y(x.kg)).join(' ')}" fill="none" stroke="#c9351e" stroke-width="3" stroke-linejoin="round"/>${w.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.kg)}" r="4" fill="#c9351e"/>`).join('')}<text x="${X(w.length-1)}" y="${Y(w[w.length-1].kg)-10}" text-anchor="${w.length>1?'end':'middle'}" font-weight="800" fill="currentColor" font-family="Nunito,sans-serif">${w[w.length-1].kg} kg</text>`;
+  svg.innerHTML=`<polyline points="${w.map((x,i)=>X(i)+','+Y(x.kg)).join(' ')}" fill="none" style="stroke:var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${w.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.kg)}" r="4" style="fill:var(--acc)"/>`).join('')}<text x="${X(w.length-1)}" y="${Y(w[w.length-1].kg)-10}" text-anchor="${w.length>1?'end':'middle'}" font-weight="700" fill="currentColor" font-family="-apple-system,system-ui,sans-serif">${w[w.length-1].kg} kg</text>`;
   const ch=w.length>1?w[w.length-1].kg-w[0].kg:0;
   $('#wnote').textContent=w.length>1?`${ch<=0?'Down':'Up'} ${Math.abs(ch).toFixed(1)} kg since ${w[0].d}`:'';
 }
@@ -550,6 +553,8 @@ $('#aisave').onclick=()=>{const v=$('#aikey').value.trim();if(!v||v.startsWith('
 $('#aioff').onclick=()=>{S.ai={key:'',model:''};persist();renderMe();toast('Key removed')};
 $('#aikey').onfocus=e=>{if(e.target.value.startsWith('••'))e.target.value=''};
 $('#bkup').onclick=backup;
+$('#theme').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;S.theme=b.dataset.t;save();applyTheme();renderMe()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 $('#rest').onclick=()=>$('#restf').click();
 $('#restf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f)};
 $('#installb').onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null;render()};
@@ -560,6 +565,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const ro=new ResizeObserver(()=>{if(view==='me')drawWeights()});ro.observe($('#wchart'));
 
 load();
+applyTheme();
 plate=[{n:'White rice',g:136,kcal:177,t:'rice',q:'1 my cup'},{n:'Chicken adobo',g:120,kcal:228,t:'meat'},{n:'Pinakbet (vegetable stew)',g:120,kcal:84,t:'veg'}];
 const startV=location.hash.slice(1);
 go(['today','plan','snap','plate','me'].includes(startV)?startV:'today');
