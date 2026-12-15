@@ -427,22 +427,42 @@ async function onSnap(file){
 function showSnapErr(t){$('#snaperr').textContent=t;$('#snaperr').classList.remove('hide');$('#snapitems').classList.remove('hide')}
 
 const GEM='https://generativelanguage.googleapis.com/v1beta/';
+async function gsend(path,opt,mode){
+  const url=GEM+path+(mode==='q'?(path.includes('?')?'&':'?')+'key='+encodeURIComponent(S.ai.key):'');
+  const h={'Content-Type':'application/json',...(mode==='h'?{'x-goog-api-key':S.ai.key}:{})};
+  return fetch(url,{...opt,headers:h});
+}
 async function gfetch(path,opt={}){
-  const r=await fetch(GEM+path,{...opt,headers:{'Content-Type':'application/json','x-goog-api-key':S.ai.key,...(opt.headers||{})}});
-  if(r.status===400||r.status===401||r.status===403)throw Object.assign(new Error('Your Gemini key didn’t work. Check it in Me.'),{code:'key'});
+  let r;
+  try{r=await gsend(path,opt,S.ai.mode||'h')}catch(e){throw new Error(navigator.onLine?'Couldn’t reach Google. Try again.':'No internet. Photo scan needs internet.')}
+  if((r.status===400||r.status===401||r.status===403)&&!S.ai.mode){
+    const r2=await gsend(path,opt,'q').catch(()=>null);
+    if(r2&&r2.ok){S.ai.mode='q';save();r=r2}
+  }
+  if(r.ok){if(!S.ai.mode){S.ai.mode='h';save()}return r.json()}
+  let msg='';try{const e=await r.json();msg=(e.error&&(e.error.message||e.error.status))||''}catch(e){}
   if(r.status===429)throw Object.assign(new Error('Free photo limit reached for now. Try again later.'),{code:'rate'});
   if(r.status===404)throw Object.assign(new Error('Model not found'),{code:'model'});
-  if(!r.ok)throw new Error('Photo scan failed. Try again.');
-  return r.json();
+  if(r.status===400||r.status===401||r.status===403)throw Object.assign(new Error('Google didn’t accept this key'+(msg?': '+msg:'.')),{code:'key'});
+  throw new Error('Photo scan failed ('+r.status+(msg?': '+msg:'')+').');
 }
 async function pickModel(){
-  const j=await gfetch('models?pageSize=1000');
+  let j;
+  try{j=await gfetch('models?pageSize=1000')}catch(e){if(e.code==='key'||e.code==='rate')throw e;S.ai.model='models/gemini-flash-latest';save();return}
   const ver=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?+m[1]:0};
   const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/.test(m.name)&&!/(image|tts|live|audio|embed|8b)/.test(m.name));
   const stable=ms.filter(m=>!/(preview|exp|lite)/.test(m.name));
   const best=(stable.length?stable:ms).sort((a,b)=>ver(b.name)-ver(a.name)||a.name.length-b.name.length)[0];
-  if(!best)throw new Error('No photo model available for this key.');
-  S.ai.model=best.name;save();
+  S.ai.model=best?best.name:'models/gemini-flash-latest';save();
+}
+async function testKey(){
+  const st=$('#aistat');st.textContent='Testing…';
+  if(!navigator.onLine){st.textContent='No internet. Connect and test again.';return}
+  try{
+    S.ai.model='';S.ai.mode='';await pickModel();
+    await gfetch(S.ai.model+':generateContent',{method:'POST',body:JSON.stringify({contents:[{parts:[{text:'Reply with the word ok.'}]}]})});
+    st.textContent='Key works. Photo scan is on ('+S.ai.model.replace('models/','')+').';
+  }catch(e){st.textContent=e.message}
 }
 async function aiScan(b64,P){
   if(!S.ai.model)await pickModel();
@@ -450,7 +470,7 @@ async function aiScan(b64,P){
   const body=JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}});
   let j;
   try{j=await gfetch(S.ai.model+':generateContent',{method:'POST',body})}
-  catch(e){if(e.code!=='model')throw e;S.ai.model='';await pickModel();j=await gfetch(S.ai.model+':generateContent',{method:'POST',body})}
+  catch(e){if(e.code!=='model')throw e;S.ai.model='';await pickModel();if(S.ai.model==='models/gemini-flash-latest'&&e.code==='model')throw new Error('No photo model available for this key.');j=await gfetch(S.ai.model+':generateContent',{method:'POST',body})}
   const t=(((j.candidates||[])[0]||{}).content||{}).parts||[];
   const txt=t.map(p=>p.text||'').join('').replace(/^```(json)?|```$/g,'').trim();
   try{return JSON.parse(txt)}catch(e){throw new Error('Couldn’t read the photo. Add the foods by hand.')}
@@ -549,7 +569,8 @@ $('#goal').onchange=e=>{const v=Math.min(5000,Math.max(800,r0(e.target.value)));
 $('#cupml').onchange=e=>{S.cup=+e.target.value;persist();render()};
 $('#plates').onchange=e=>{const t=e.target;if(t.dataset.pname!=null){S.plates[+t.dataset.pname].name=t.value.trim()||'Plate';persist()}if(t.dataset.pin){const [i,k]=t.dataset.pin.split(':'),v=Math.min(16,Math.max(3,+t.value||0));S.plates[+i][k]=Math.round(v*IN*10)/10;persist();renderMe()}};
 $('#wsave').onclick=()=>{const kg=Math.round(+$('#wkg').value*10)/10;if(!(kg>20&&kg<400)){toast('Enter your weight in kg');return}const d=ymd(new Date());S.weights=S.weights.filter(x=>x.d!==d).concat({d,kg}).sort((a,b)=>a.d<b.d?-1:1);persist();$('#wkg').value='';drawWeights();toast('Saved '+kg+' kg')};
-$('#aisave').onclick=()=>{const v=$('#aikey').value.trim();if(!v||v.startsWith('••')){toast('Paste your key first');return}S.ai={key:v,model:''};persist();renderMe();toast('Photo scan is on')};
+$('#aisave').onclick=()=>{const v=$('#aikey').value.trim();if(!v||v.startsWith('••')){toast('Paste your key first');return}S.ai={key:v,model:'',mode:''};persist();renderMe();testKey()};
+$('#aitest').onclick=()=>{if(!S.ai.key){toast('Paste your key first');return}testKey()};
 $('#aioff').onclick=()=>{S.ai={key:'',model:''};persist();renderMe();toast('Key removed')};
 $('#aikey').onfocus=e=>{if(e.target.value.startsWith('••'))e.target.value=''};
 $('#bkup').onclick=backup;
